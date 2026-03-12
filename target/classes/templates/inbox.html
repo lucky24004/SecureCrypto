@@ -1,0 +1,147 @@
+<html th:replace="~{layout :: layout(~{::div})}">
+<body>
+<div>
+    <div class="row mb-4">
+        <div class="col-12">
+            <h4 class="mb-3"><i class="bi bi-envelope me-2"></i>Secure Inbox</h4>
+            
+            <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+            <div th:if="${param.error}" class="alert alert-danger" role="alert" th:text="${param.error}"></div>
+
+            <!-- Decryption Results -->
+            <div th:if="${decryptedText != null || decryptedFileBase64 != null}" class="card mb-4 border-success">
+                <div class="card-header bg-success bg-opacity-10 text-success border-success">
+                    <i class="bi bi-unlock-fill me-2"></i>Decryption Successful
+                </div>
+                <div class="card-body">
+                    <div th:if="${decryptedText}">
+                        <label class="form-label text-success">Plain Text Message:</label>
+                        <textarea class="form-control bg-dark text-light border-secondary" rows="5" readonly th:text="${decryptedText}"></textarea>
+                    </div>
+                    
+                    <div th:if="${decryptedFileBase64}">
+                        <label class="form-label text-success">Decrypted File:</label>
+                        <div class="d-flex align-items-center gap-3 bg-dark p-3 rounded border border-secondary">
+                            <i class="bi bi-file-earmark-check fs-2 text-success"></i>
+                            <div>
+                                <h6 class="mb-1 text-light" th:text="${decryptedFilename}">filename.ext</h6>
+                                <a th:href="'data:application/octet-stream;base64,' + ${decryptedFileBase64}" th:download="${decryptedFilename}" class="btn btn-sm btn-success">
+                                    <i class="bi bi-download me-1"></i>Download File
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Message List -->
+            <div class="card">
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Sender</th>
+                                    <th>Algorithm</th>
+                                    <th>Date Received</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${#lists.isEmpty(messages)}">
+                                    <td colspan="4" class="text-center text-muted py-4">
+                                        <i class="bi bi-inbox fs-2 d-block mb-2"></i> No encrypted messages found.
+                                    </td>
+                                </tr>
+                                <tr th:each="msg : ${messages}">
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="rounded-circle bg-secondary bg-opacity-25 text-primary d-flex align-items-center justify-content-center me-3" style="width: 35px; height: 35px; font-weight: bold;">
+                                                <span th:text="${#strings.substring(msg.sender.username, 0, 1).toUpperCase()}"></span>
+                                            </div>
+                                            <span th:text="${msg.sender.username}">Sender Name</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge bg-primary bg-opacity-25 text-primary border border-primary px-2 py-1" th:text="${msg.algorithm}">Algorithm</span></td>
+                                    <td class="text-muted small" th:text="${#temporals.format(msg.timestamp, 'dd MMM yyyy, HH:mm')}">Date</td>
+                                    <td class="text-end">
+                                        <button class="btn btn-sm btn-outline-custom decrypt-btn" 
+                                                th:data-id="${msg.id}" 
+                                                th:data-algo="${msg.algorithm}"
+                                                data-bs-toggle="modal" data-bs-target="#decryptModal">
+                                            <i class="bi bi-unlock me-1"></i>Decrypt
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Decrypt Modal -->
+    <div class="modal fade" id="decryptModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="background-color: #1e293b; border: 1px solid #334155;">
+                <div class="modal-header border-bottom border-secondary">
+                    <h5 class="modal-title text-light"><i class="bi bi-shield-lock me-2 text-primary"></i>Decrypt Message</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form th:action="@{/inbox/decrypt}" method="post">
+                    <div class="modal-body text-light">
+                        <input type="hidden" name="messageId" id="modalMessageId">
+                        
+                        <div id="rsaDecryptionGroup" style="display: none;">
+                            <div class="alert bg-primary bg-opacity-10 border border-primary text-light small mb-3">
+                                <i class="bi bi-info-circle me-1 text-primary"></i> This message uses Hybrid/RSA encryption. Please enter your login password to unlock your private key automatically.
+                            </div>
+                            <label class="form-label">Master Password</label>
+                            <input type="password" class="form-control" name="privateKeyPassword" placeholder="Enter your login password">
+                        </div>
+
+                        <div id="symmetricDecryptionGroup" style="display: none;">
+                            <div class="alert bg-warning bg-opacity-10 border border-warning text-light small mb-3">
+                                <i class="bi bi-key me-1 text-warning"></i> This message uses symmetric encryption. You must have the exact key used by the sender.
+                            </div>
+                            <label class="form-label">Symmetric Key (Base64)</label>
+                            <input type="text" class="form-control" name="symmetricKey" placeholder="Paste the secret key here">
+                        </div>
+                    </div>
+                    <div class="modal-footer border-top border-secondary">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-gradient text-white"><i class="bi bi-unlock-fill me-1"></i>Decrypt Now</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const decryptButtons = document.querySelectorAll('.decrypt-btn');
+            decryptButtons.forEach(button => {
+                button.addEventListener('click', function () {
+                    const id = this.getAttribute('data-id');
+                    const algo = this.getAttribute('data-algo');
+                    
+                    document.getElementById('modalMessageId').value = id;
+                    
+                    const rsaGroup = document.getElementById('rsaDecryptionGroup');
+                    const symGroup = document.getElementById('symmetricDecryptionGroup');
+                    
+                    if (algo.includes('Hybrid') || algo.includes('RSA')) {
+                        rsaGroup.style.display = 'block';
+                        symGroup.style.display = 'none';
+                    } else if (algo.includes('AES') || algo.includes('DES')) {
+                        rsaGroup.style.display = 'none';
+                        symGroup.style.display = 'block';
+                    }
+                });
+            });
+        });
+    </script>
+</div>
+</body>
+</html>

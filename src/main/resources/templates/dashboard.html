@@ -1,0 +1,165 @@
+<html th:replace="~{layout :: layout(~{::div})}">
+<body>
+<div>
+    <div class="row g-4">
+        <div class="col-12 col-xl-8 mx-auto">
+            
+            <div th:if="${param.success}" class="alert alert-success mt-3" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i><span th:text="${param.success}"></span>
+            </div>
+            
+            <div th:if="${param.error}" class="alert alert-danger mt-3" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${param.error}"></span>
+            </div>
+
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-shield-lock me-2"></i>Encrypt Data</span>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/encrypt}" method="post" enctype="multipart/form-data">
+                        
+                        <div class="row mb-4">
+                            <div class="col-md-6 mb-3 mb-md-0">
+                                <label class="form-label">Recipient</label>
+                                <select class="form-select" name="recipientId" required>
+                                    <option value="" disabled selected>Select user...</option>
+                                    <option th:each="user : ${users}" th:value="${user.id}" th:text="${user.username}"></option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Algorithm</label>
+                                <select class="form-select" name="algorithm" id="algorithmSelect" required onchange="toggleAlgorithmOptions()">
+                                    <option value="HYBRID" selected>Hybrid (AES + RSA) - Recommended</option>
+                                    <option value="AES">AES - Symmetric Block</option>
+                                    <option value="DES">DES - Legacy Symmetric</option>
+                                    <option value="RSA">RSA - Asymmetric</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Hybrid Info Box -->
+                        <div class="info-box mb-4" id="hybridInfoBox">
+                            <div class="info-box-title">
+                                <i class="bi bi-info-circle-fill"></i> Hybrid Encryption Active
+                            </div>
+                            <p class="info-box-text">A secure random AES key will be generated automatically and encrypted with the receiver's RSA public key. You don't need to manage symmetric keys manually!</p>
+                        </div>
+                        
+                        <!-- Manual Key Input for AES/DES -->
+                        <div class="mb-4" id="manualKeySection" style="display: none;">
+                            <label class="form-label" id="manualKeyLabel">Encryption Key</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" name="encryptionKey" id="encryptionKey" placeholder="Enter Secret Key">
+                                <button class="btn btn-outline-secondary text-light" type="button" onclick="generateRandomKey()" id="generateBtn" style="border-color: #334155;">
+                                    <i class="bi bi-arrow-clockwise me-1"></i>Generate
+                                </button>
+                            </div>
+                            <small class="text-muted mt-1 d-block"><i class="bi bi-exclamation-triangle me-1"></i>You must share this key securely out-of-band for the receiver to read it!</small>
+                        </div>
+
+                        <!-- Input Selection -->
+                        <div class="mb-3">
+                            <label class="form-label d-block mb-2">Message Input Type</label>
+                            <div class="btn-group w-100" role="group" aria-label="Input type">
+                                <input type="radio" class="btn-check" name="messageType" id="typeText" value="text" autocomplete="off" checked onchange="toggleInputType()">
+                                <label class="btn btn-outline-custom" for="typeText"><i class="bi bi-text-paragraph me-2"></i>Text Message</label>
+
+                                <input type="radio" class="btn-check" name="messageType" id="typeFile" value="file" autocomplete="off" onchange="toggleInputType()">
+                                <label class="btn btn-outline-custom" for="typeFile"><i class="bi bi-file-earmark-arrow-up me-2"></i>File Upload</label>
+                            </div>
+                        </div>
+
+                        <!-- Text Input -->
+                        <div class="mb-4" id="textInputSection">
+                            <label class="form-label">Secret Message</label>
+                            <textarea class="form-control" name="textMessage" rows="5" placeholder="Type the confidential information here..." id="textMessageField"></textarea>
+                        </div>
+
+                        <!-- File Input -->
+                        <div class="mb-4" id="fileInputSection" style="display: none;">
+                            <label class="form-label">Upload File</label>
+                            <input class="form-control" type="file" name="fileUpload" id="fileUploadField">
+                        </div>
+
+                        <button type="submit" class="btn btn-gradient w-100 mt-2">
+                            <i class="bi bi-send-fill me-2"></i>Encrypt and Send Data
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Toggle text/file inputs
+        function toggleInputType() {
+            const isText = document.getElementById('typeText').checked;
+            const textSection = document.getElementById('textInputSection');
+            const fileSection = document.getElementById('fileInputSection');
+            const textField = document.getElementById('textMessageField');
+            
+            if (isText) {
+                textSection.style.display = 'block';
+                fileSection.style.display = 'none';
+                textField.required = true;
+            } else {
+                textSection.style.display = 'none';
+                fileSection.style.display = 'block';
+                textField.required = false;
+            }
+        }
+
+        // Toggle algorithm specific options
+        function toggleAlgorithmOptions() {
+            const algo = document.getElementById('algorithmSelect').value;
+            const hybridInfo = document.getElementById('hybridInfoBox');
+            const manualKeySection = document.getElementById('manualKeySection');
+            const manualKeyField = document.getElementById('encryptionKey');
+            const generateBtn = document.getElementById('generateBtn');
+            const manualKeyLabel = document.getElementById('manualKeyLabel');
+
+            if (algo === 'HYBRID') {
+                hybridInfo.style.display = 'block';
+                manualKeySection.style.display = 'none';
+                manualKeyField.required = false;
+            } else if (algo === 'RSA') {
+                hybridInfo.style.display = 'none';
+                manualKeySection.style.display = 'none'; // RSA uses public key implicitly
+                manualKeyField.required = false;
+            } else if (algo === 'AES' || algo === 'DES') {
+                hybridInfo.style.display = 'none';
+                manualKeySection.style.display = 'block';
+                manualKeyField.required = true;
+                
+                if (algo === 'AES') {
+                    manualKeyLabel.innerText = "AES-256 Secret Key (Base64)";
+                } else {
+                    manualKeyLabel.innerText = "DES Secret Key (Base64)";
+                }
+            }
+        }
+        
+        // Very basic stub for random keys for demo UI purposes
+        function generateRandomKey() {
+            const algo = document.getElementById('algorithmSelect').value;
+            let length = algo === 'AES' ? 32 : 8; // simplified
+            let array = new Uint8Array(length);
+            window.crypto.getRandomValues(array);
+            // Convert to Base64 in browser safely
+            let binary = '';
+            for (let i = 0; i < array.byteLength; i++) {
+                binary += String.fromCharCode(array[i]);
+            }
+            document.getElementById('encryptionKey').value = window.btoa(binary);
+        }
+
+        // Run once on load to ensure state sync
+        document.addEventListener("DOMContentLoaded", function() {
+            toggleInputType();
+            toggleAlgorithmOptions();
+        });
+    </script>
+</div>
+</body>
+</html>

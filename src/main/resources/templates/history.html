@@ -1,0 +1,53 @@
+<html th:replace="~{layout :: layout(~{::div})}">
+<body>
+<div>
+    <h4 class="mb-4"><i class="bi bi-clock-history me-2"></i>Encryption History</h4>
+    
+    <div class="card">
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Recipient</th>
+                            <th>Algorithm</th>
+                            <th>Time Taken</th>
+                            <th>Date Sent</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:if="${#lists.isEmpty(messages)}">
+                            <td colspan="4" class="text-center text-muted py-4">
+                                <i class="bi bi-clock fs-2 d-block mb-2"></i> No encryption history found.
+                            </td>
+                        </tr>
+                        <tr th:each="msg : ${messages}">
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="rounded-circle bg-secondary bg-opacity-25 text-secondary d-flex align-items-center justify-content-center me-3" style="width: 35px; height: 35px; font-weight: bold;">
+                                        <span th:text="${#strings.substring(msg.receiver.username, 0, 1).toUpperCase()}"></span>
+                                    </div>
+                                    <span th:text="${msg.receiver.username}">Recipient</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge bg-primary bg-opacity-25 text-primary border border-primary px-2 py-1" th:text="${msg.algorithm}">Algorithm</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary px-2 py-1" th:if="${msg.encryptionTimeMs != null}">
+                                    <i class="bi bi-stopwatch me-1"></i><span th:text="${msg.encryptionTimeMs + ' ms'}">0 ms</span>
+                                </span>
+                                <span class="badge bg-secondary bg-opacity-25 text-muted border border-secondary px-2 py-1" th:unless="${msg.encryptionTimeMs != null}">
+                                    N/A
+                                </span>
+                            </td>
+                            <td class="text-muted small" th:text="${#temporals.format(msg.timestamp, 'dd MMM yyyy, HH:mm')}">Date</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

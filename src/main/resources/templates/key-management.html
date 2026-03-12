@@ -1,0 +1,66 @@
+<html th:replace="~{layout :: layout(~{::div})}">
+<body>
+<div>
+    <div class="row">
+        <div class="col-12 col-md-8 mx-auto">
+            <h4 class="mb-4"><i class="bi bi-key me-2"></i>Key Management</h4>
+
+            <!-- Public Key Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-transparent border-bottom border-secondary d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-globe me-2 text-primary"></i>Your Public Key (RSA 2048)</span>
+                    <span class="badge bg-success bg-opacity-25 text-success border border-success">Active</span>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-2"><i class="bi bi-info-circle me-1"></i>This key is used by others to send you Hybrid and RSA encrypted messages. It is automatically shared.</p>
+                    <div class="position-relative">
+                        <textarea class="form-control" rows="5" readonly th:text="${publicKey}" id="publicKeyArea"></textarea>
+                        <button class="btn btn-sm btn-outline-custom position-absolute top-0 end-0 m-2" onclick="copyPublicKey()" title="Copy to clipboard">
+                            <i class="bi bi-clipboard"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Private Key Download Card -->
+            <div class="card border-warning">
+                <div class="card-header bg-warning bg-opacity-10 text-warning border-warning d-flex align-items-center">
+                    <i class="bi bi-shield-exclamation me-2"></i>Export Private Key
+                </div>
+                <div class="card-body">
+                    <p class="text-muted small mb-3">
+                        Your private key is encrypted with your master password on our database. 
+                        To export it for external use, enter your password below to decrypt and download it.
+                        <strong>Never share your private key with anyone.</strong>
+                    </p>
+
+                    <form th:action="@{/keys/download}" method="post" class="d-flex gap-3 align-items-end">
+                        <div class="flex-grow-1">
+                            <label class="form-label text-warning mb-1">Master Password</label>
+                            <input type="password" class="form-control border-warning bg-dark text-light" name="password" required placeholder="Enter password to unlock">
+                        </div>
+                        <button type="submit" class="btn btn-warning text-dark fw-bold">
+                            <i class="bi bi-download me-1"></i>Download Key
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        function copyPublicKey() {
+            var textArea = document.getElementById("publicKeyArea");
+            textArea.select();
+            textArea.setSelectionRange(0, 99999); // For mobile devices
+            navigator.clipboard.writeText(textArea.value).then(function() {
+                // Could show a toast here
+            }, function(err) {
+                console.error('Could not copy text: ', err);
+            });
+        }
+    </script>
+</div>
+</body>
+</html>
